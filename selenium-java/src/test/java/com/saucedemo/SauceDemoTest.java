@@ -4,122 +4,77 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
-import org.openqa.selenium.chrome.ChromeOptions;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
 import java.time.Duration;
-import java.util.Arrays;
 import java.util.List;
 
 public class SauceDemoTest {
-
     public static void main(String[] args) {
-        System.out.println("========================================");
-        System.out.println("  PRUEBA AUTOMATIZADA - SAUCEDEMO.COM  ");
-        System.out.println("========================================");
+        // Inicializar el driver y maximizar ventana
+        WebDriver driver = new ChromeDriver();
+        driver.manage().window().maximize();
+        driver.get("https://www.saucedemo.com/");
 
-        ChromeOptions options = new ChromeOptions();
-        // Descomenta la siguiente línea para ejecutar en modo headless (sin ventana):
-        // options.addArguments("--headless");
-        options.addArguments("--no-sandbox");
-        options.addArguments("--disable-dev-shm-usage");
-        options.addArguments("--start-maximized");
-
-        WebDriver driver = new ChromeDriver(options);
+        // Crear objeto WebDriverWait (equivalente a wait en tu python)
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
 
-        // Productos a agregar al carrito
-        List<String> productos = Arrays.asList(
-            "Sauce Labs Backpack",
-            "Sauce Labs Bolt T-Shirt",
-            "Sauce Labs Bike Light",
-            "Sauce Labs Fleece Jacket"
-        );
-
         try {
-            // ─── 1. ABRIR PÁGINA ────────────────────────────────────────────
-            driver.get("https://www.saucedemo.com/");
-            System.out.println("\n[1] Página cargada: " + driver.getCurrentUrl());
-
-            // ─── 2. LOGIN ───────────────────────────────────────────────────
+            // Login exitoso
             driver.findElement(By.id("user-name")).sendKeys("standard_user");
             driver.findElement(By.id("password")).sendKeys("secret_sauce");
             driver.findElement(By.id("login-button")).click();
 
+            // Esperar contenedor de inventario y validar título (como en tu assert de
+            // Python)
             wait.until(ExpectedConditions.presenceOfElementLocated(By.id("inventory_container")));
-            System.out.println("[2] Login exitoso - Título: " + driver.getTitle());
-
-            // ─── 3. AGREGAR 4 PRODUCTOS AL CARRITO ─────────────────────────
-            System.out.println("\n[3] Agregando productos al carrito:");
-            System.out.println("------------------------------------");
-
-            for (int i = 0; i < productos.size(); i++) {
-                String nombreProducto = productos.get(i);
-
-                // Esperar que carguen los productos
-                wait.until(ExpectedConditions.presenceOfAllElementsLocatedBy(
-                    By.className("inventory_item_name")
-                ));
-
-                // Obtener el contenedor del producto
-                WebElement productoContainer = driver.findElement(By.xpath(
-                    "//div[text()='" + nombreProducto + "']/ancestor::div[@class='inventory_item']"
-                ));
-
-                // Obtener precio
-                String precio = productoContainer
-                    .findElement(By.className("inventory_item_price"))
-                    .getText();
-
-                // Hacer clic en botón "Add to cart"
-                productoContainer.findElement(By.tagName("button")).click();
-
-                // Validar badge del carrito
-                String cartBadge = wait.until(
-                    ExpectedConditions.presenceOfElementLocated(By.className("shopping_cart_badge"))
-                ).getText();
-
-                System.out.println("  Producto " + (i + 1) + ": " + nombreProducto);
-                System.out.println("  Precio  : " + precio);
-                System.out.println("  Carrito : " + cartBadge + " artículo(s)");
-                System.out.println("  Estado  : ✓ AGREGADO CORRECTAMENTE");
-                System.out.println();
+            if (!driver.getTitle().contains("Swag Labs")) {
+                throw new RuntimeException("El título de la página no coincide.");
             }
 
-            // ─── 4. VALIDAR CARRITO FINAL ───────────────────────────────────
-            String badgeFinal = driver.findElement(By.className("shopping_cart_badge")).getText();
-            assert badgeFinal.equals("4") : "Se esperaban 4 productos, pero hay: " + badgeFinal;
+            // Esperar a que los elementos del producto se desplieguen
+            wait.until(ExpectedConditions.presenceOfAllElementsLocatedBy(By.className("inventory_item_name")));
 
-            System.out.println("------------------------------------");
-            System.out.println("[4] Validación final:");
-            System.out.println("  Total en carrito : " + badgeFinal + " artículo(s)");
-            System.out.println("  Verificación     : ✓ CORRECTO (se esperaban 4)");
+            // Obtener todos los contenedores de los productos
+            List<WebElement> productContainers = driver.findElements(By.className("inventory_item"));
 
-            // ─── 5. ABRIR CARRITO Y MOSTRAR RESUMEN ────────────────────────
-            driver.findElement(By.className("shopping_cart_link")).click();
-            wait.until(ExpectedConditions.presenceOfElementLocated(By.className("cart_list")));
+            System.out.println("==========================================");
 
-            List<WebElement> itemsEnCarrito = driver.findElements(By.className("cart_item"));
-            System.out.println("\n[5] Resumen del carrito:");
-            System.out.println("------------------------------------");
-            for (WebElement item : itemsEnCarrito) {
-                String nombre = item.findElement(By.className("inventory_item_name")).getText();
-                String precio = item.findElement(By.className("inventory_item_price")).getText();
-                String qty    = item.findElement(By.className("cart_quantity")).getText();
-                System.out.println("  " + nombre + " | Qty: " + qty + " | " + precio);
+            // Ciclo para agregar los primeros 4 artículos al carrito
+            for (int i = 0; i < 4 && i < productContainers.size(); i++) {
+                WebElement container = productContainers.get(i);
+
+                // Obtener nombre y precio
+                String name = container.findElement(By.className("inventory_item_name")).getText();
+                String price = container.findElement(By.className("inventory_item_price")).getText();
+                System.out.println("Agregando: " + name + " | Precio: " + price);
+
+                // Agregar al carrito (click en el botón dentro del contenedor)
+                container.findElement(By.tagName("button")).click();
             }
 
-            System.out.println("\n========================================");
-            System.out.println("  PRUEBA COMPLETADA EXITOSAMENTE ✓     ");
-            System.out.println("========================================");
+            // Validar carrito
+            WebElement cartBadge = wait.until(
+                    ExpectedConditions.presenceOfElementLocated(By.className("shopping_cart_badge")));
 
-        } catch (Exception e) {
-            System.err.println("\n[ERROR] La prueba falló: " + e.getMessage());
+            // Validamos que diga "4" en vez de "1"
+            if (!cartBadge.getText().equals("4")) {
+                throw new RuntimeException("Error: El carrito no tiene 4 artículos.");
+            }
+
+            System.out.println("==========================================");
+            System.out.println("RESULTADO FINAL: 4 Productos agregados correctamente");
+            System.out.println("==========================================");
+
+            // Breve pausa para que puedas tomar captura antes de que se cierre
+            Thread.sleep(3000);
+
+        } catch (InterruptedException e) {
             e.printStackTrace();
         } finally {
+            // Cerrar el navegador
             driver.quit();
-            System.out.println("\nNavegador cerrado.");
         }
     }
 }

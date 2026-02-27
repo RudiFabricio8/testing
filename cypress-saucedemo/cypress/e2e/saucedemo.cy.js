@@ -1,132 +1,44 @@
-// cypress/e2e/saucedemo.cy.js
-// Prueba automatizada con Cypress para SauceDemo
-// Agrega 4 artículos al carrito y valida en consola
+describe('Automatización basada en Python - SauceDemo', () => {
+  it('Debe iniciar sesión, leer precios y agregar 4 productos', () => {
+    // Entrar y maximizar ventana (Cypress usa viewports)
+    cy.viewport(1280, 720)
+    cy.visit('https://www.saucedemo.com/')
 
-describe('SauceDemo - Agregar 4 artículos al carrito', () => {
-  
-  const URL       = 'https://www.saucedemo.com'
-  const USUARIO   = 'standard_user'
-  const CONTRASENA = 'secret_sauce'
-
-  // Los 4 productos que agregaremos
-  const productos = [
-    'Sauce Labs Backpack',
-    'Sauce Labs Bolt T-Shirt',
-    'Sauce Labs Bike Light',
-    'Sauce Labs Fleece Jacket'
-  ]
-
-  beforeEach(() => {
-    cy.log('========================================')
-    cy.log('  PRUEBA AUTOMATIZADA - SAUCEDEMO.COM  ')
-    cy.log('========================================')
-    cy.visit(URL)
-  })
-
-  it('Debe hacer login y agregar 4 artículos al carrito', () => {
-
-    // ─── 1. LOGIN ───────────────────────────────────────────────────────────
-    cy.log('[1] Realizando login...')
-    cy.get('#user-name').type(USUARIO)
-    cy.get('#password').type(CONTRASENA)
+    // Login exitoso
+    cy.get('#user-name').type('standard_user')
+    cy.get('#password').type('secret_sauce')
     cy.get('#login-button').click()
 
-    // Verificar que entramos al inventario
+    // Esperar contenedor de inventario y validar el título (equivalente al "assert" de tu Python)
     cy.get('#inventory_container').should('be.visible')
     cy.title().should('include', 'Swag Labs')
-    cy.log('[2] Login exitoso ✓')
 
-    // ─── 2. AGREGAR LOS 4 PRODUCTOS ─────────────────────────────────────────
-    cy.log('[3] Iniciando carga de productos al carrito...')
-    cy.log('--------------------------------------------')
-
-    productos.forEach((nombreProducto, index) => {
-      // Encontrar el contenedor del producto
-      cy.contains('.inventory_item_name', nombreProducto)
-        .closest('.inventory_item')
-        .within(($item) => {
-          // Obtener el precio y loguearlo
-          cy.get('.inventory_item_price').invoke('text').then((precio) => {
-            cy.log(`  Producto ${index + 1}: ${nombreProducto}`)
-            cy.log(`  Precio   : ${precio}`)
-          })
-
-          // Hacer clic en "Add to cart"
-          cy.get('button').contains(/add to cart/i).click()
-        })
-
-      // Verificar que el badge del carrito se actualiza
-      cy.get('.shopping_cart_badge')
-        .should('be.visible')
-        .invoke('text')
-        .then((badge) => {
-          expect(parseInt(badge)).to.equal(index + 1)
-          cy.log(`  Carrito  : ${badge} artículo(s)`)
-          cy.log(`  Estado   : ✓ AGREGADO CORRECTAMENTE`)
-          cy.log('')
-        })
+    // Obtener contenedores de productos e iterar (agregar los primeros 4)
+    cy.get('.inventory_item').each(($container, index) => {
+      if (index < 4) {
+        // Extraer nombre y precio desde el contenedor actual
+        const name = $container.find('.inventory_item_name').text()
+        const price = $container.find('.inventory_item_price').text()
+        
+        // Imprimir dinámicamente el precio como en tu Python
+        cy.log(`Agregando: ${name} | Precio: ${price}`)
+        
+        // Agregar al carrito buscando el botón dentro de este contenedor
+        cy.wrap($container).find('button').click()
+      }
     })
 
-    // ─── 3. VALIDAR BADGE FINAL ──────────────────────────────────────────────
-    cy.log('--------------------------------------------')
-    cy.log('[4] Validación final del carrito:')
+    // Validar carrito (equivalente a tu validación cart_badge)
+    cy.get('.shopping_cart_badge').should('have.text', '4')
 
-    cy.get('.shopping_cart_badge').invoke('text').then((badge) => {
-      expect(badge).to.equal('4')
-      cy.log(`  Total en carrito : ${badge} artículo(s)`)
-      cy.log(`  Verificación     : ✓ CORRECTO (se esperaban 4)`)
-    })
+    // Impresión en la interfaz de comandos de Cypress
+    cy.log('==========================================')
+    cy.log('RESULTADO FINAL: 4 Productos agregados correctamente')
+    cy.log('==========================================')
 
-    // ─── 4. ABRIR CARRITO Y MOSTRAR RESUMEN ──────────────────────────────────
-    cy.get('.shopping_cart_link').click()
-    cy.get('.cart_list').should('be.visible')
-
-    cy.log('\n[5] Resumen del carrito:')
-    cy.log('--------------------------------------------')
-
-    cy.get('.cart_item').each(($item, i) => {
-      const nombre = $item.find('.inventory_item_name').text()
-      const precio = $item.find('.inventory_item_price').text()
-      const qty    = $item.find('.cart_quantity').text()
-      cy.log(`  ${nombre} | Qty: ${qty} | ${precio}`)
-    })
-
-    // Verificar que hay exactamente 4 items en el carrito
-    cy.get('.cart_item').should('have.length', 4)
-
-    cy.log('========================================')
-    cy.log('  PRUEBA COMPLETADA EXITOSAMENTE ✓     ')
-    cy.log('========================================')
-  })
-
-  // ─── TEST ADICIONAL: Verificar cada producto individualmente ────────────────
-  it('Debe mostrar los precios correctos de los 4 artículos seleccionados', () => {
-    // Login
-    cy.get('#user-name').type(USUARIO)
-    cy.get('#password').type(CONTRASENA)
-    cy.get('#login-button').click()
-    cy.get('#inventory_container').should('be.visible')
-
-    const preciosEsperados = {
-      'Sauce Labs Backpack'     : '$29.99',
-      'Sauce Labs Bolt T-Shirt' : '$15.99',
-      'Sauce Labs Bike Light'   : '$9.99',
-      'Sauce Labs Fleece Jacket': '$49.99'
-    }
-
-    productos.forEach((nombreProducto) => {
-      cy.contains('.inventory_item_name', nombreProducto)
-        .closest('.inventory_item')
-        .find('.inventory_item_price')
-        .invoke('text')
-        .then((precioActual) => {
-          const precioEsperado = preciosEsperados[nombreProducto]
-          cy.log(`  ${nombreProducto}: ${precioActual}`)
-          // Verificar precio solo si tenemos el valor esperado
-          if (precioEsperado) {
-            expect(precioActual).to.equal(precioEsperado)
-          }
-        })
-    })
+    // (Opcional) Si quieres que salga en la consola real de Chrome apretando F12:
+    cy.window().then((win) => {
+        win.console.log("RESULTADO FINAL: 4 Productos agregados correctamente");
+    });
   })
 })
