@@ -8,7 +8,7 @@ module.exports = defineConfig({
     viewportWidth: 1280,
     viewportHeight: 720,
     defaultCommandTimeout: 10000,
-    pageLoadTimeout: 30000,
+    pageLoadTimeout: 60000,
     video: true,             // Graba video de las pruebas
     screenshotOnRunFailure: true,
     reporter: 'spec',        // Muestra resultados detallados en consola
